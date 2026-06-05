@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+# username_manager.py - គ្រប់គ្រងឯកសារ usernames.txt ងាយស្រួល
+
+import os
+import json
+from datetime import datetime
+
+# ឈ្មោះឯកសារ
+USERNAME_FILE = 'usernames.txt'
+BACKUP_FILE = 'usernames_backup.txt'
+LOG_FILE = 'username_log.txt'
+
+def show_menu():
+    """បង្ហាញម៉ឺនុយ"""
+    print("\n" + "=" * 50)
+    print("        📝 USERNAME MANAGER 📝")
+    print("=" * 50)
+    print("  1. 📋 មើលបញ្ជី username ទាំងអស់")
+    print("  2. ➕ បន្ថែម username ថ្មី")
+    print("  3. ✏️  កែប្រែ username")
+    print("  4. ❌ លុប username")
+    print("  5. 💾 បង្កើតឯកសារ usernames.txt (ប្រសិនបើមិនទាន់មាន)")
+    print("  6. 📊 រាប់ចំនួន username")
+    print("  7. 🔍 ស្វែងរក username")
+    print("  8. 💿 បម្រុងទុក (Backup)")
+    print("  9. 🔄 ស្ដារពី Backup")
+    print(" 10. 🗑️  សម្អាត username ទទេ")
+    print(" 11. 📤 Export ទៅជា JSON")
+    print(" 12. 🚪 ចាកចេញ")
+    print("-" * 50)
+
+def read_usernames():
+    """អានបញ្ជី username ពីឯកសារ"""
+    if not os.path.exists(USERNAME_FILE):
+        return []
+    
+    with open(USERNAME_FILE, 'r', encoding='utf-8') as f:
+        # អានបន្ទាត់នីមួយៗ ហើយដកចន្លោះ
+        users = [line.strip().replace('@', '') for line in f if line.strip() and not line.startswith('#')]
+    return users
+
+def save_usernames(users):
+    """រក្សាទុកបញ្ជី username ទៅក្នុងឯកសារ"""
+    with open(USERNAME_FILE, 'w', encoding='utf-8') as f:
+        f.write("# Telegram Usernames - មួយបន្ទាត់មួយ (មិនបាច់ដាក់ @)\n")
+        f.write("# ឧទាហរណ៍: dara123\n\n")
+        for user in users:
+            if user:
+                f.write(f"{user}\n")
+    return True
+
+def view_all():
+    """មើលបញ្ជីទាំងអស់"""
+    users = read_usernames()
+    if not users:
+        print("\n📭 មិនមាន username ក្នុងឯកសារ\n")
+        return
+    
+    print(f"\n📋 បញ្ជី username ({len(users)} នាក់):\n")
+    for i, user in enumerate(users, 1):
+        print(f"   {i:3d}. @{user}")
+
+def add_username():
+    """បន្ថែម username ថ្មី"""
+    users = read_usernames()
+    new_user = input("\n🔍 បញ្ចូល @username (មិនបាច់ដាក់ @): ").strip().replace('@', '')
+    
+    if not new_user:
+        print("❌ username មិនអាចទទេ\n")
+        return
+    
+    if new_user in users:
+        print(f"⚠️ @{new_user} មានរួចហើយ!\n")
+        return
+    
+    users.append(new_user)
+    save_usernames(users)
+    
+    # កត់ត្រាក្នុង log
+    with open(LOG_FILE, 'a', encoding='utf-8') as log:
+        log.write(f"{datetime.now()} | ADD | {new_user}\n")
+    
+    print(f"✅ បានបន្ថែម @{new_user} ដោយជោគជ័យ!")
+    print(f"📊 ឥឡូវមានសរុប {len(users)} នាក់\n")
+
+def edit_username():
+    """កែប្រែ username"""
+    users = read_usernames()
+    if not users:
+        print("\n📭 មិនមាន username ដើម្បីកែប្រែ\n")
+        return
+    
+    view_all()
+    try:
+        num = int(input("\n📝 បញ្ចូលលេខដែលចង់កែ: "))
+        if 1 <= num <= len(users):
+            old_user = users[num-1]
+            new_user = input(f"បញ្ចូល username ថ្មី (ចាស់: @{old_user}): ").strip().replace('@', '')
+            
+            if new_user:
+                users[num-1] = new_user
+                save_usernames(users)
+                
+                with open(LOG_FILE, 'a', encoding='utf-8') as log:
+                    log.write(f"{datetime.now()} | EDIT | {old_user} -> {new_user}\n")
+                
+                print(f"✅ បានកែប្រែ @{old_user} → @{new_user}\n")
+            else:
+                print("❌ username មិនអាចទទេ\n")
+        else:
+            print("❌ លេខមិនត្រឹមត្រូវ\n")
+    except ValueError:
+        print("❌ សូមបញ្ចូលតែលេខ\n")
+
+def delete_username():
+    """លុប username"""
+    users = read_usernames()
+    if not users:
+        print("\n📭 មិនមាន username ដើម្បីលុប\n")
+        return
+    
+    view_all()
+    try:
+        num = int(input("\n🗑️ បញ្ចូលលេខដែលចង់លុប: "))
+        if 1 <= num <= len(users):
+            deleted = users.pop(num-1)
+            save_usernames(users)
+            
+            with open(LOG_FILE, 'a', encoding='utf-8') as log:
+                log.write(f"{datetime.now()} | DELETE | {deleted}\n")
+            
+            print(f"✅ បានលុប @{deleted}\n")
+        else:
+            print("❌ លេខមិនត្រឹមត្រូវ\n")
+    except ValueError:
+        print("❌ សូមបញ្ចូលតែលេខ\n")
+
+def create_file():
+    """បង្កើតឯកសារ usernames.txt"""
+    if os.path.exists(USERNAME_FILE):
+        print(f"\n⚠️ ឯកសារ {USERNAME_FILE} មានរួចហើយ!")
+        overwrite = input("តើចង់សរសេរពីលើ? (y/n): ").lower()
+        if overwrite != 'y':
+            print("បានបោះបង់\n")
+            return
+    
+    # បង្កើតឯកសារថ្មី
+    example_users = ['dara123', 'srey_srey', 'john_doe', 'pheakdey']
+    with open(USERNAME_FILE, 'w', encoding='utf-8') as f:
+        f.write("# Telegram Usernames - មួយបន្ទាត់មួយ (មិនបាច់ដាក់ @)\n")
+        f.write("# យក # ចេញ ដើម្បីប្រើប្រាស់\n\n")
+        for user in example_users:
+            f.write(f"#{user}\n")
+    
+    print(f"\n✅ បានបង្កើតឯកសារ {USERNAME_FILE}")
+    print("📝 សូមកែប្រែឯកសារដោយយក # ចេញពីមុខ username\n")
+
+def count_usernames():
+    """រាប់ចំនួន username"""
+    users = read_usernames()
+    print(f"\n📊 ចំនួន username សរុប: {len(users)} នាក់\n")
+    
+    # បង្ហាញស្ថិតិ
+    if users:
+        print("📋 ស្ថិតិបន្ថែម:")
+        print(f"   - វែងបំផុត: {max(users, key=len)} ({max(len(u) for u in users)} តួ)")
+        print(f"   - ខ្លីបំផុត: {min(users, key=len)} ({min(len(u) for u in users)} តួ)")
+        print(f"   - មធ្យម: {sum(len(u) for u in users) // len(users)} តួ")
+
+def search_username():
+    """ស្វែងរក username"""
+    users = read_usernames()
+    if not users:
+        print("\n📭 មិនមាន username ក្នុងឯកសារ\n")
+        return
+    
+    keyword = input("\n🔍 បញ្ចូលពាក្យស្វែងរក: ").strip().lower()
+    if not keyword:
+        print("❌ សូមបញ្ចូលពាក្យស្វែងរក\n")
+        return
+    
+    results = [u for u in users if keyword in u.lower()]
+    
+    if results:
+        print(f"\n✅ រកឃើញ {len(results)} លទ្ធផល:\n")
+        for i, user in enumerate(results, 1):
+            print(f"   {i}. @{user}")
+    else:
+        print(f"\n❌ រកមិនឃើញ '{keyword}' \n")
+
+def backup():
+    """បម្រុងទុកឯកសារ"""
+    if not os.path.exists(USERNAME_FILE):
+        print("\n❌ រកមិនឃើញឯកសារដើម\n")
+        return
+    
+    import shutil
+    shutil.copy(USERNAME_FILE, BACKUP_FILE)
+    
+    # រក្សាទុកពេលវេលា
+    with open(LOG_FILE, 'a', encoding='utf-8') as log:
+        log.write(f"{datetime.now()} | BACKUP | Created backup\n")
+    
+    print(f"\n✅ បានបម្រុងទុកទៅ {BACKUP_FILE}\n")
+
+def restore():
+    """ស្ដារពី Backup"""
+    if not os.path.exists(BACKUP_FILE):
+        print("\n❌ រកមិនឃើញឯកសារ Backup\n")
+        return
+    
+    import shutil
+    shutil.copy(BACKUP_FILE, USERNAME_FILE)
+    
+    print(f"\n✅ បានស្ដារពី {BACKUP_FILE} ដោយជោគជ័យ\n")
+
+def clean_empty():
+    """សម្អាត username ទទេ"""
+    users = read_usernames()
+    original_count = len(users)
+    
+    # ត្រងយកតែ username មិនទទេ
+    cleaned = [u for u in users if u.strip()]
+    
+    if len(cleaned) < original_count:
+        save_usernames(cleaned)
+        print(f"\n✅ បានសម្អាត {original_count - len(cleaned)} username ទទេ\n")
+    else:
+        print("\n✅ មិនមាន username ទទេដែលត្រូវសម្អាត\n")
+
+def export_json():
+    """Export ទៅជា JSON"""
+    users = read_usernames()
+    if not users:
+        print("\n📭 មិនមាន username ដើម្បី Export\n")
+        return
+    
+    json_file = f"usernames_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+    data = {
+        "total": len(users),
+        "export_date": datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        "usernames": users
+    }
+    
+    with open(json_file, 'w', encoding='utf-8') as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    
+    print(f"\n✅ បាន Export ទៅ {json_file}\n")
+
+def main():
+    """មុខងារចម្បង"""
+    while True:
+        show_menu()
+        choice = input("👉 ជ្រើសរើស (1-12): ").strip()
+        
+        if choice == '1':
+            view_all()
+        elif choice == '2':
+            add_username()
+        elif choice == '3':
+            edit_username()
+        elif choice == '4':
+            delete_username()
+        elif choice == '5':
+            create_file()
+        elif choice == '6':
+            count_usernames()
+        elif choice == '7':
+            search_username()
+        elif choice == '8':
+            backup()
+        elif choice == '9':
+            restore()
+        elif choice == '10':
+            clean_empty()
+        elif choice == '11':
+            export_json()
+        elif choice == '12':
+            print("\n👋 លាហើយ!\n")
+            break
+        else:
+            print("\n❌ ជ្រើសរើសមិនត្រឹមត្រូវ (1-12)\n")
+        
+        input("👉 ចុច Enter ដើម្បីបន្ត...")
+
+if __name__ == '__main__':
+    print("\n" + "=" * 50)
+    print("     🔧 TELEGRAM USERNAME MANAGER 🔧")
+    print("=" * 50)
+    main()
